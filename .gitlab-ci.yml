@@ -1,0 +1,75 @@
+stages:
+  - build
+  - deploy
+
+services:
+  - docker:dind
+
+before_script:
+  - docker info
+
+# =========================
+# Build Stage
+# =========================
+build:
+  stage: build
+  image: docker:latest
+  tags:
+    - ai4th-cpu2
+  script:
+    - docker compose build
+    - echo "Build completed successfully"
+  only:
+    - main
+
+# =========================
+# Deploy Stage
+# =========================
+deploy:
+  stage: deploy
+  image: docker:latest
+  tags:
+    - ai4th-cpu2
+  script:
+    - docker info
+    - docker compose down || true
+    - docker compose up -d --build
+    - docker compose ps
+    - docker ps
+    - echo "Waiting for service to start..."
+    - sleep 5
+    - docker compose logs --tail=10
+    - echo "Deploy completed! Game available at http://localhost:8080"
+  only:
+    - main
+
+# =========================
+# Stop Services (Manual)
+# =========================
+down:
+  stage: deploy
+  image: docker:latest
+  tags:
+    - ai4th-cpu2
+  script:
+    - docker compose down
+    - echo "Services stopped"
+  when: manual
+  only:
+    - main
+
+# =========================
+# Cleanup Docker (Manual)
+# =========================
+cleanup:
+  stage: deploy
+  image: docker:latest
+  tags:
+    - ai4th-cpu2
+  script:
+    - docker system prune -f
+    - docker volume prune -f
+    - docker system df
+  when: manual
+  only:
+    - main
